@@ -14,7 +14,7 @@
   then re-run this script. The AI Foundry account + models can stay in eastus.
 
 .EXAMPLE
-  ./deploy.ps1 -ResourceGroup mck-foundryiq-rg
+  ./deploy.ps1 -ResourceGroup <your-rg>
 #>
 [CmdletBinding()]
 param(
@@ -41,7 +41,7 @@ function Req($name) {
   if ([string]::IsNullOrWhiteSpace($v)) { throw "Missing required env var $name (set it in .env)" }
   return $v
 }
-if (-not $ResourceGroup)  { $ResourceGroup  = Req 'MCK_RESOURCE_GROUP' }
+if (-not $ResourceGroup)  { $ResourceGroup  = Req 'DEPLOY_RESOURCE_GROUP' }
 if (-not $SubscriptionId) { $SubscriptionId = Req 'AZURE_SUBSCRIPTION_ID' }
 
 Write-Host "==> Setting subscription $SubscriptionId" -ForegroundColor Cyan

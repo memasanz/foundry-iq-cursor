@@ -33,12 +33,12 @@ The Foundry account + models can stay in eastus; only Search needs to move. `sea
 ```powershell
 cd infra
 # preview
-./deploy.ps1 -ResourceGroup mck-foundryiq-rg -WhatIf
+./deploy.ps1 -ResourceGroup <your-rg> -WhatIf
 # deploy
-./deploy.ps1 -ResourceGroup mck-foundryiq-rg
+./deploy.ps1 -ResourceGroup <your-rg>
 ```
 
-Defaults: subscription `ME-MngEnvMCAP272547-memasanz-1` (`7ee2b43a-…`), region `eastus`. Override with `-SubscriptionId` / `-Location`.
+Defaults come from repo-root `.env` (`DEPLOY_RESOURCE_GROUP`, `AZURE_SUBSCRIPTION_ID`) and region `eastus`. Override with `-ResourceGroup` / `-SubscriptionId` / `-Location`.
 
 Validate locally without deploying:
 

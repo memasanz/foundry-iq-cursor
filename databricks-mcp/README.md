@@ -127,7 +127,7 @@ Setup (all done on project `mckfoundryiq-proj`):
 - **Agent** `Contoso-agent-databricks-oauth` (`gpt-5.4-mini`) with tool
   `{type:mcp, project_connection_id:DatabricksPeopleMCP, server_url:<endpoint>, require_approval:never}`.
 
-Verified headlessly (`_invoke_agent.py`): the agent reached `mcp_list_tools` then emitted an
+Verified headlessly: the agent reached `mcp_list_tools` then emitted an
 `oauth_consent_request` consent link. Final interactive step: open the agent in the portal,
 sign in / consent once, ask *"How many active people by region?"* → answer scoped to your
 mapped regions.
@@ -179,7 +179,6 @@ with custom-OAuth passthrough sidesteps the broker entirely and works interactiv
 | `q.py` | Ad-hoc query helper: `python q.py "SELECT ..."` |
 | `test_mcp.py` | MCP client: initialize + tools/list + tools/call |
 | `_scope_apac.sql` / `_scope_reset.sql` | Toggle admin RLS scope (APAC-only / all) to demo the row filter |
-| `_invoke_agent.py` | Headless Responses-API check that an agent lists tools / reaches consent |
 | `mcp-client-config.json` | Client config snippets (Copilot CLI / Cursor / Claude) |
 
 ## Foundry objects (project `mckfoundryiq-proj`)
