@@ -1,4 +1,4 @@
-# Contoso Brain — per-user unified knowledge base (fully observable)
+# Contoso IQ — per-user unified knowledge base (fully observable)
 
 A single **Azure AI Search knowledge base** (`people-finance-work-kb-oauth`) that grounds a
 Foundry agent (and Cursor) on **three sources, each scoped to the signed-in user (per-user
