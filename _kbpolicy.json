@@ -1,0 +1,37 @@
+﻿<policies>
+	<inbound>
+		<base />
+		<set-variable name="userAuth" value="@(context.Request.Headers.GetValueOrDefault("Authorization",""))" />
+		<set-header name="snowflake-finance-mcp-ks-header-name" exists-action="override">
+			<value>Authorization</value>
+		</set-header>
+		<set-header name="snowflake-finance-mcp-ks-header-value" exists-action="override">
+			<value>@((string)context.Variables["userAuth"])</value>
+		</set-header>
+		<set-header name="snowflake-finance-mcp-ks-header-name1" exists-action="override">
+			<value>X-Snowflake-Authorization-Token-Type</value>
+		</set-header>
+		<set-header name="snowflake-finance-mcp-ks-header-value1" exists-action="override">
+			<value>OAUTH</value>
+		</set-header>
+		<set-header name="snowflake-finance-mcp-ks-header-name2" exists-action="override">
+			<value>User-Agent</value>
+		</set-header>
+		<set-header name="snowflake-finance-mcp-ks-header-value2" exists-action="override">
+			<value>AzureAISearch-FoundryIQ/1.0</value>
+		</set-header>
+		<authentication-managed-identity resource="https://search.azure.com" output-token-variable-name="searchToken" ignore-error="false" />
+		<set-header name="Authorization" exists-action="override">
+			<value>@("Bearer " + (string)context.Variables["searchToken"])</value>
+		</set-header>
+	</inbound>
+	<backend>
+		<base />
+	</backend>
+	<outbound>
+		<base />
+	</outbound>
+	<on-error>
+		<base />
+	</on-error>
+</policies>

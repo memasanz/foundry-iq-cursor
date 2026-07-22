@@ -1,0 +1,48 @@
+# ---- Secrets / credentials (NEVER commit) ----
+.env
+.env.*
+!.env.example
+*.pat
+*.pem
+*.key
+*.p8
+*_key.json
+*.pfx
+tokens.json
+.snowflake/
+
+# ---- Python ----
+.venv-snow/
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---- Node (if any tooling) ----
+node_modules/
+
+# ---- Editor / OS ----
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ---- Local scratch / logs ----
+*.log
+tmp/
+temp/
+scratch/
+_temp_*
+*.tmp

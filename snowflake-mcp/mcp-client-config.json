@@ -1,0 +1,44 @@
+{
+  "_comment": "Copy the block for your MCP client. Replace <YOUR-PAT> with the token_secret from create-pat.sql. This is a REMOTE (HTTP) MCP server hosted by Snowflake.",
+
+  "githubCopilotCLI": {
+    "_note": "Add under mcpServers in your Copilot CLI MCP config (run: copilot, then /mcp add, or edit the config file).",
+    "mcpServers": {
+      "snowflake-finance": {
+        "type": "http",
+        "url": "https://rezvpii-ni47513.snowflakecomputing.com/api/v2/databases/finance_db/schemas/core/mcp-servers/finance_mcp_server",
+        "headers": {
+          "Authorization": "Bearer <YOUR-PAT>"
+        }
+      }
+    }
+  },
+
+  "cursor": {
+    "_note": "Place in mcp.json at the root of your project (Cursor Settings -> Tools & MCP).",
+    "mcpServers": {
+      "Snowflake Finance MCP": {
+        "url": "https://rezvpii-ni47513.snowflakecomputing.com/api/v2/databases/finance_db/schemas/core/mcp-servers/finance_mcp_server",
+        "headers": {
+          "Authorization": "Bearer <YOUR-PAT>"
+        }
+      }
+    }
+  },
+
+  "claudeDesktop": {
+    "_note": "Claude Desktop uses a stdio bridge for remote servers via mcp-remote. Requires Node.js.",
+    "mcpServers": {
+      "snowflake-finance": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "mcp-remote",
+          "https://rezvpii-ni47513.snowflakecomputing.com/api/v2/databases/finance_db/schemas/core/mcp-servers/finance_mcp_server",
+          "--header",
+          "Authorization: Bearer <YOUR-PAT>"
+        ]
+      }
+    }
+  }
+}

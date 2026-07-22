@@ -1,0 +1,602 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.43.8.12551",
+      "templateHash": "3083108249188012460"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "eastus",
+      "metadata": {
+        "description": "Region for the AI Foundry account, project, and model deployments."
+      }
+    },
+    "searchLocation": {
+      "type": "string",
+      "defaultValue": "eastus",
+      "metadata": {
+        "description": "Region for the Azure AI Search service. Defaults to the same region as everything else. If Search creation fails with a capacity error, set this to a non-constrained region (e.g. southcentralus)."
+      }
+    },
+    "baseName": {
+      "type": "string",
+      "defaultValue": "mckfoundryiq",
+      "minLength": 3,
+      "maxLength": 16,
+      "metadata": {
+        "description": "Base name used to derive resource names. 3-16 lowercase alphanumerics."
+      }
+    },
+    "projectDisplayName": {
+      "type": "string",
+      "defaultValue": "Finance Foundry IQ",
+      "metadata": {
+        "description": "Foundry project display name."
+      }
+    },
+    "searchSku": {
+      "type": "string",
+      "defaultValue": "basic",
+      "allowedValues": [
+        "basic",
+        "standard",
+        "standard2",
+        "standard3"
+      ],
+      "metadata": {
+        "description": "Azure AI Search SKU. Basic or higher is required for managed-identity (RBAC) agentic retrieval."
+      }
+    },
+    "semanticSearch": {
+      "type": "string",
+      "defaultValue": "free",
+      "allowedValues": [
+        "free",
+        "standard"
+      ],
+      "metadata": {
+        "description": "Semantic ranker billing plan on the search service. Required for agentic retrieval. \"free\" = 1000 queries/mo; \"standard\" = pay-as-you-go."
+      }
+    },
+    "chatDeploymentName": {
+      "type": "string",
+      "defaultValue": "gpt-5.4-mini",
+      "metadata": {
+        "description": "Deployment name for the chat model used for query planning."
+      }
+    },
+    "chatModelName": {
+      "type": "string",
+      "defaultValue": "gpt-5.4-mini",
+      "metadata": {
+        "description": "Chat model name from the OpenAI catalog."
+      }
+    },
+    "chatModelVersion": {
+      "type": "string",
+      "defaultValue": "2026-03-17",
+      "metadata": {
+        "description": "Chat model version."
+      }
+    },
+    "chatCapacity": {
+      "type": "int",
+      "defaultValue": 20,
+      "metadata": {
+        "description": "Chat model capacity (thousands of TPM)."
+      }
+    },
+    "embeddingDeploymentName": {
+      "type": "string",
+      "defaultValue": "text-embedding-3-large",
+      "metadata": {
+        "description": "Deployment name for the embedding model."
+      }
+    },
+    "embeddingModelName": {
+      "type": "string",
+      "defaultValue": "text-embedding-3-large",
+      "metadata": {
+        "description": "Embedding model name from the OpenAI catalog."
+      }
+    },
+    "embeddingModelVersion": {
+      "type": "string",
+      "defaultValue": "1",
+      "metadata": {
+        "description": "Embedding model version."
+      }
+    },
+    "embeddingCapacity": {
+      "type": "int",
+      "defaultValue": 50,
+      "metadata": {
+        "description": "Embedding model capacity (thousands of TPM)."
+      }
+    },
+    "deploymentSku": {
+      "type": "string",
+      "defaultValue": "GlobalStandard",
+      "allowedValues": [
+        "GlobalStandard",
+        "Standard"
+      ],
+      "metadata": {
+        "description": "Model deployment SKU. GlobalStandard is recommended and broadly available."
+      }
+    },
+    "deployApimProxy": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy the APIM Consumption proxy in front of the Snowflake MCP endpoint."
+      }
+    },
+    "snowflakeHost": {
+      "type": "string",
+      "defaultValue": "https://jsiwpbu-kk09146.snowflakecomputing.com",
+      "metadata": {
+        "description": "Snowflake account host (scheme included). e.g. https://jsiwpbu-kk09146.snowflakecomputing.com"
+      }
+    },
+    "snowflakeMcpPath": {
+      "type": "string",
+      "defaultValue": "/api/v2/databases/finance_db/schemas/core/mcp-servers/finance_mcp_server",
+      "metadata": {
+        "description": "Path of the Snowflake MCP server (starts with /)."
+      }
+    },
+    "snowflakeUserAgent": {
+      "type": "string",
+      "defaultValue": "AzureAISearch-FoundryIQ/1.0",
+      "metadata": {
+        "description": "User-Agent value APIM injects so Snowflake accepts the request."
+      }
+    },
+    "apimPublisherEmail": {
+      "type": "string",
+      "defaultValue": "admin@MngEnvMCAP272547.onmicrosoft.com",
+      "metadata": {
+        "description": "APIM publisher email (admin notifications only)."
+      }
+    },
+    "apimPublisherName": {
+      "type": "string",
+      "defaultValue": "Contoso Brain Finance",
+      "metadata": {
+        "description": "APIM publisher/org name."
+      }
+    }
+  },
+  "variables": {
+    "suffix": "[uniqueString(resourceGroup().id, parameters('baseName'))]",
+    "aiServicesName": "[toLower(format('{0}{1}', parameters('baseName'), substring(variables('suffix'), 0, 5)))]",
+    "projectName": "[format('{0}-proj', parameters('baseName'))]",
+    "searchServiceName": "[toLower(format('{0}-search-{1}', parameters('baseName'), substring(variables('suffix'), 0, 5)))]",
+    "apimName": "[toLower(format('{0}-apim-{1}', parameters('baseName'), substring(variables('suffix'), 0, 5)))]",
+    "roleSearchIndexDataContributor": "8ebe5a00-799e-43f5-93ac-243d3dce84a7",
+    "roleSearchServiceContributor": "7ca78c08-252a-4471-8644-bb5ff32d4ba0",
+    "roleCognitiveServicesUser": "a97b65f3-24c7-4388-baec-2e87135dc908"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.CognitiveServices/accounts",
+      "apiVersion": "2025-06-01",
+      "name": "[variables('aiServicesName')]",
+      "location": "[parameters('location')]",
+      "kind": "AIServices",
+      "sku": {
+        "name": "S0"
+      },
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "allowProjectManagement": true,
+        "customSubDomainName": "[variables('aiServicesName')]",
+        "disableLocalAuth": false,
+        "publicNetworkAccess": "Enabled"
+      }
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts/projects",
+      "apiVersion": "2025-06-01",
+      "name": "[format('{0}/{1}', variables('aiServicesName'), variables('projectName'))]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "displayName": "[parameters('projectDisplayName')]",
+        "description": "Foundry IQ project for agentic retrieval over finance knowledge."
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts', variables('aiServicesName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts/deployments",
+      "apiVersion": "2025-06-01",
+      "name": "[format('{0}/{1}', variables('aiServicesName'), parameters('chatDeploymentName'))]",
+      "sku": {
+        "name": "[parameters('deploymentSku')]",
+        "capacity": "[parameters('chatCapacity')]"
+      },
+      "properties": {
+        "model": {
+          "format": "OpenAI",
+          "name": "[parameters('chatModelName')]",
+          "version": "[parameters('chatModelVersion')]"
+        },
+        "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts', variables('aiServicesName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts/deployments",
+      "apiVersion": "2025-06-01",
+      "name": "[format('{0}/{1}', variables('aiServicesName'), parameters('embeddingDeploymentName'))]",
+      "sku": {
+        "name": "[parameters('deploymentSku')]",
+        "capacity": "[parameters('embeddingCapacity')]"
+      },
+      "properties": {
+        "model": {
+          "format": "OpenAI",
+          "name": "[parameters('embeddingModelName')]",
+          "version": "[parameters('embeddingModelVersion')]"
+        },
+        "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts', variables('aiServicesName'))]",
+        "[resourceId('Microsoft.CognitiveServices/accounts/deployments', variables('aiServicesName'), parameters('chatDeploymentName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Search/searchServices",
+      "apiVersion": "2025-05-01",
+      "name": "[variables('searchServiceName')]",
+      "location": "[parameters('searchLocation')]",
+      "sku": {
+        "name": "[parameters('searchSku')]"
+      },
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "replicaCount": 1,
+        "partitionCount": 1,
+        "hostingMode": "Default",
+        "publicNetworkAccess": "Enabled",
+        "disableLocalAuth": false,
+        "authOptions": {
+          "aadOrApiKey": {
+            "aadAuthFailureMode": "http403"
+          }
+        },
+        "semanticSearch": "[parameters('semanticSearch')]"
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Search/searchServices', variables('searchServiceName'))]",
+      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts/projects', variables('aiServicesName'), variables('projectName')), variables('roleSearchIndexDataContributor'), resourceId('Microsoft.Search/searchServices', variables('searchServiceName')))]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('roleSearchIndexDataContributor'))]",
+        "principalId": "[reference(resourceId('Microsoft.CognitiveServices/accounts/projects', variables('aiServicesName'), variables('projectName')), '2025-06-01', 'full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts/projects', variables('aiServicesName'), variables('projectName'))]",
+        "[resourceId('Microsoft.Search/searchServices', variables('searchServiceName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Search/searchServices', variables('searchServiceName'))]",
+      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts/projects', variables('aiServicesName'), variables('projectName')), variables('roleSearchServiceContributor'), resourceId('Microsoft.Search/searchServices', variables('searchServiceName')))]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('roleSearchServiceContributor'))]",
+        "principalId": "[reference(resourceId('Microsoft.CognitiveServices/accounts/projects', variables('aiServicesName'), variables('projectName')), '2025-06-01', 'full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts/projects', variables('aiServicesName'), variables('projectName'))]",
+        "[resourceId('Microsoft.Search/searchServices', variables('searchServiceName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', variables('aiServicesName'))]",
+      "name": "[guid(resourceId('Microsoft.Search/searchServices', variables('searchServiceName')), variables('roleCognitiveServicesUser'), resourceId('Microsoft.CognitiveServices/accounts', variables('aiServicesName')))]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('roleCognitiveServicesUser'))]",
+        "principalId": "[reference(resourceId('Microsoft.Search/searchServices', variables('searchServiceName')), '2025-05-01', 'full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts', variables('aiServicesName'))]",
+        "[resourceId('Microsoft.Search/searchServices', variables('searchServiceName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('deployApimProxy')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "apim-snowflake-proxy",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "apimName": {
+            "value": "[variables('apimName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "publisherEmail": {
+            "value": "[parameters('apimPublisherEmail')]"
+          },
+          "publisherName": {
+            "value": "[parameters('apimPublisherName')]"
+          },
+          "snowflakeHost": {
+            "value": "[parameters('snowflakeHost')]"
+          },
+          "snowflakeMcpPath": {
+            "value": "[parameters('snowflakeMcpPath')]"
+          },
+          "userAgent": {
+            "value": "[parameters('snowflakeUserAgent')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "13494439530689192295"
+            }
+          },
+          "parameters": {
+            "apimName": {
+              "type": "string",
+              "metadata": {
+                "description": "Globally-unique APIM service name."
+              }
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Region for the APIM service."
+              }
+            },
+            "publisherEmail": {
+              "type": "string",
+              "metadata": {
+                "description": "APIM publisher email (admin notifications only)."
+              }
+            },
+            "publisherName": {
+              "type": "string",
+              "metadata": {
+                "description": "APIM publisher/org name."
+              }
+            },
+            "snowflakeHost": {
+              "type": "string",
+              "metadata": {
+                "description": "Snowflake account host, scheme included. e.g. https://jsiwpbu-kk09146.snowflakecomputing.com"
+              }
+            },
+            "snowflakeMcpPath": {
+              "type": "string",
+              "metadata": {
+                "description": "Path of the Snowflake MCP server, starting with /. e.g. /api/v2/databases/finance_db/schemas/core/mcp-servers/finance_mcp_server"
+              }
+            },
+            "userAgent": {
+              "type": "string",
+              "defaultValue": "AzureAISearch-FoundryIQ/1.0",
+              "metadata": {
+                "description": "User-Agent value to inject so Snowflake accepts the request (fixes error 391903)."
+              }
+            },
+            "apiPath": {
+              "type": "string",
+              "defaultValue": "snowflake",
+              "metadata": {
+                "description": "API URL suffix (path segment) under the APIM gateway."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ApiManagement/service",
+              "apiVersion": "2024-05-01",
+              "name": "[parameters('apimName')]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Consumption",
+                "capacity": 0
+              },
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "publisherEmail": "[parameters('publisherEmail')]",
+                "publisherName": "[parameters('publisherName')]"
+              }
+            },
+            {
+              "type": "Microsoft.ApiManagement/service/apis",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', parameters('apimName'), 'snowflake-mcp')]",
+              "properties": {
+                "displayName": "Snowflake Finance MCP proxy",
+                "description": "Transparent proxy to the Snowflake MCP endpoint that injects a User-Agent header (fixes Snowflake 391903) and forwards the OAuth bearer unchanged.",
+                "path": "[parameters('apiPath')]",
+                "protocols": [
+                  "https"
+                ],
+                "serviceUrl": "[parameters('snowflakeHost')]",
+                "subscriptionRequired": false
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ApiManagement/service', parameters('apimName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.ApiManagement/service/apis/policies",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}/{2}', parameters('apimName'), 'snowflake-mcp', 'policy')]",
+              "properties": {
+                "format": "rawxml",
+                "value": "[format('<policies><inbound><base /><set-header name=\"User-Agent\" exists-action=\"override\"><value>{0}</value></set-header></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>', parameters('userAgent'))]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ApiManagement/service/apis', parameters('apimName'), 'snowflake-mcp')]"
+              ]
+            },
+            {
+              "type": "Microsoft.ApiManagement/service/apis/operations",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}/{2}', parameters('apimName'), 'snowflake-mcp', 'mcp-post')]",
+              "properties": {
+                "displayName": "MCP (POST)",
+                "method": "POST",
+                "urlTemplate": "[parameters('snowflakeMcpPath')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ApiManagement/service/apis', parameters('apimName'), 'snowflake-mcp')]"
+              ]
+            },
+            {
+              "type": "Microsoft.ApiManagement/service/apis/operations",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}/{2}', parameters('apimName'), 'snowflake-mcp', 'mcp-get')]",
+              "properties": {
+                "displayName": "MCP (GET/SSE)",
+                "method": "GET",
+                "urlTemplate": "[parameters('snowflakeMcpPath')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ApiManagement/service/apis', parameters('apimName'), 'snowflake-mcp')]"
+              ]
+            },
+            {
+              "type": "Microsoft.ApiManagement/service/apis/operations",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}/{2}', parameters('apimName'), 'snowflake-mcp', 'mcp-delete')]",
+              "properties": {
+                "displayName": "MCP (DELETE/session close)",
+                "method": "DELETE",
+                "urlTemplate": "[parameters('snowflakeMcpPath')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ApiManagement/service/apis', parameters('apimName'), 'snowflake-mcp')]"
+              ]
+            }
+          ],
+          "outputs": {
+            "gatewayUrl": {
+              "type": "string",
+              "metadata": {
+                "description": "APIM gateway base URL."
+              },
+              "value": "[reference(resourceId('Microsoft.ApiManagement/service', parameters('apimName')), '2024-05-01').gatewayUrl]"
+            },
+            "mcpProxyUrl": {
+              "type": "string",
+              "metadata": {
+                "description": "Full MCP proxy URL to use as the knowledge-source serverURL."
+              },
+              "value": "[format('{0}/{1}{2}', reference(resourceId('Microsoft.ApiManagement/service', parameters('apimName')), '2024-05-01').gatewayUrl, parameters('apiPath'), parameters('snowflakeMcpPath'))]"
+            },
+            "apimName": {
+              "type": "string",
+              "value": "[parameters('apimName')]"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "aiServicesName": {
+      "type": "string",
+      "value": "[variables('aiServicesName')]"
+    },
+    "aiServicesEndpoint": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts', variables('aiServicesName')), '2025-06-01').endpoint]"
+    },
+    "aiFoundryOpenAIEndpoint": {
+      "type": "string",
+      "value": "[format('https://{0}.openai.azure.com/', variables('aiServicesName'))]"
+    },
+    "projectName": {
+      "type": "string",
+      "value": "[variables('projectName')]"
+    },
+    "projectPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts/projects', variables('aiServicesName'), variables('projectName')), '2025-06-01', 'full').identity.principalId]"
+    },
+    "searchServiceName": {
+      "type": "string",
+      "value": "[variables('searchServiceName')]"
+    },
+    "searchEndpoint": {
+      "type": "string",
+      "value": "[format('https://{0}.search.windows.net', variables('searchServiceName'))]"
+    },
+    "searchPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Search/searchServices', variables('searchServiceName')), '2025-05-01', 'full').identity.principalId]"
+    },
+    "chatDeployment": {
+      "type": "string",
+      "value": "[parameters('chatDeploymentName')]"
+    },
+    "embeddingDeployment": {
+      "type": "string",
+      "value": "[parameters('embeddingDeploymentName')]"
+    },
+    "location": {
+      "type": "string",
+      "value": "[parameters('location')]"
+    },
+    "searchLocation": {
+      "type": "string",
+      "value": "[parameters('searchLocation')]"
+    },
+    "apimProxyDeployed": {
+      "type": "bool",
+      "value": "[parameters('deployApimProxy')]"
+    },
+    "apimName": {
+      "type": "string",
+      "value": "[if(parameters('deployApimProxy'), reference(resourceId('Microsoft.Resources/deployments', 'apim-snowflake-proxy'), '2025-04-01').outputs.apimName.value, '')]"
+    },
+    "snowflakeMcpProxyUrl": {
+      "type": "string",
+      "value": "[if(parameters('deployApimProxy'), reference(resourceId('Microsoft.Resources/deployments', 'apim-snowflake-proxy'), '2025-04-01').outputs.mcpProxyUrl.value, '')]"
+    }
+  }
+}

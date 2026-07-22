@@ -1,0 +1,28 @@
+{
+  "_comment": "MCP client config snippets for the Databricks managed UC-Functions MCP server (people_catalog.core). Replace <DATABRICKS_PAT> with a workspace Personal Access Token. The server exposes every function in people_catalog.core as a tool.",
+
+  "endpoint": "https://adb-7405606829785771.11.azuredatabricks.net/api/2.0/mcp/functions/people_catalog/core",
+
+  "github_copilot_cli": {
+    "mcpServers": {
+      "databricks-people": {
+        "type": "http",
+        "url": "https://adb-7405606829785771.11.azuredatabricks.net/api/2.0/mcp/functions/people_catalog/core",
+        "headers": {
+          "Authorization": "Bearer <DATABRICKS_PAT>"
+        }
+      }
+    }
+  },
+
+  "cursor_or_claude_mcp_json": {
+    "mcpServers": {
+      "databricks-people": {
+        "url": "https://adb-7405606829785771.11.azuredatabricks.net/api/2.0/mcp/functions/people_catalog/core",
+        "headers": {
+          "Authorization": "Bearer <DATABRICKS_PAT>"
+        }
+      }
+    }
+  }
+}

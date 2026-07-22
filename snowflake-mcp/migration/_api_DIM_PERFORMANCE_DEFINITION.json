@@ -1,0 +1,107 @@
+{
+  "resultSetMetaData" : {
+    "numRows" : 5,
+    "format" : "jsonv2",
+    "partitionInfo" : [ {
+      "rowCount" : 5,
+      "uncompressedSize" : 1107
+    } ],
+    "rowType" : [ {
+      "name" : "DEFINITION_ID",
+      "database" : "FINANCE_DB",
+      "schema" : "CORE",
+      "table" : "DIM_PERFORMANCE_DEFINITION",
+      "nullable" : false,
+      "precision" : null,
+      "byteLength" : 67108864,
+      "scale" : null,
+      "collation" : null,
+      "length" : 16777216,
+      "type" : "text"
+    }, {
+      "name" : "BUSINESS_TERM",
+      "database" : "FINANCE_DB",
+      "schema" : "CORE",
+      "table" : "DIM_PERFORMANCE_DEFINITION",
+      "nullable" : true,
+      "precision" : null,
+      "byteLength" : 67108864,
+      "scale" : null,
+      "collation" : null,
+      "length" : 16777216,
+      "type" : "text"
+    }, {
+      "name" : "DEFINITION_TEXT",
+      "database" : "FINANCE_DB",
+      "schema" : "CORE",
+      "table" : "DIM_PERFORMANCE_DEFINITION",
+      "nullable" : true,
+      "precision" : null,
+      "byteLength" : 67108864,
+      "scale" : null,
+      "collation" : null,
+      "length" : 16777216,
+      "type" : "text"
+    }, {
+      "name" : "CALCULATION_LOGIC",
+      "database" : "FINANCE_DB",
+      "schema" : "CORE",
+      "table" : "DIM_PERFORMANCE_DEFINITION",
+      "nullable" : true,
+      "precision" : null,
+      "byteLength" : 67108864,
+      "scale" : null,
+      "collation" : null,
+      "length" : 16777216,
+      "type" : "text"
+    }, {
+      "name" : "OWNER_DOMAIN",
+      "database" : "FINANCE_DB",
+      "schema" : "CORE",
+      "table" : "DIM_PERFORMANCE_DEFINITION",
+      "nullable" : true,
+      "precision" : null,
+      "byteLength" : 67108864,
+      "scale" : null,
+      "collation" : null,
+      "length" : 16777216,
+      "type" : "text"
+    }, {
+      "name" : "CERTIFICATION_STATUS",
+      "database" : "FINANCE_DB",
+      "schema" : "CORE",
+      "table" : "DIM_PERFORMANCE_DEFINITION",
+      "nullable" : true,
+      "precision" : null,
+      "byteLength" : 67108864,
+      "scale" : null,
+      "collation" : null,
+      "length" : 16777216,
+      "type" : "text"
+    }, {
+      "name" : "EFFECTIVE_DATE",
+      "database" : "FINANCE_DB",
+      "schema" : "CORE",
+      "table" : "DIM_PERFORMANCE_DEFINITION",
+      "nullable" : true,
+      "precision" : null,
+      "byteLength" : null,
+      "scale" : null,
+      "collation" : null,
+      "length" : null,
+      "type" : "date"
+    } ]
+  },
+  "data" : [ ["DEF-FIN-001","performance","Composite business concept combining financial health, growth, profitability and pipeline health for a cell during a fiscal period.","overall_performance_score = 0.35*financial_health_score + 0.25*growth_score + 0.25*profitability_score + 0.15*pipeline_score","finance","Certified","20270"],
+["DEF-FIN-002","cell","Governed business/account delivery unit for which finance performance is measured, identified by cell_id.","Identity: DIM_CELL.cell_id","finance","Certified","20270"],
+["DEF-FIN-003","overall_performance_score","Weighted composite score (0-100) for a cell in a fiscal period.","0.35*financial_health_score + 0.25*growth_score + 0.25*profitability_score + 0.15*pipeline_score","finance","Certified","20270"],
+["DEF-FIN-004","margin_pct","Margin as a percentage of revenue for a cell in a fiscal period.","margin_usd / revenue_usd * 100","finance","Certified","20270"],
+["DEF-FIN-005","pipeline_score","Health of the sales pipeline relative to target revenue (0-100).","Scaled from sales_pipeline_usd / target_revenue_usd","finance","Certified","20270"] ],
+  "code" : "090001",
+  "statementStatusUrl" : "/api/v2/statements/01c5bbd3-0002-6163-0003-950a00019066?requestId=1b5650c9-8628-4162-9450-9135a800c8c5",
+  "requestId" : "1b5650c9-8628-4162-9450-9135a800c8c5",
+  "sqlState" : "00000",
+  "statementHandle" : "01c5bbd3-0002-6163-0003-950a00019066",
+  "message" : "Statement executed successfully.",
+  "createdOn" : 1784153460476
+}

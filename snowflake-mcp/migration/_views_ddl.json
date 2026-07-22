@@ -1,0 +1,30 @@
+[
+    {
+        "OBJ": "FINANCE_PERFORMANCE_VW",
+        "DDL": "create or replace view FINANCE_PERFORMANCE_VW(\n\tCELL_ID,\n\tCELL_NAME,\n\tCELL_TYPE,\n\tREGION,\n\tINDUSTRY,\n\tSENIOR_PARTNER_ID,\n\tFISCAL_PERIOD,\n\tREVENUE_USD,\n\tCOST_USD,\n\tMARGIN_USD,\n\tMARGIN_PCT,\n\tSALES_PIPELINE_USD,\n\tBOOKINGS_USD,\n\tFORECAST_REVENUE_USD,\n\tTARGET_REVENUE_USD,\n\tTARGET_MARGIN_PCT,\n\tFINANCIAL_HEALTH_SCORE,\n\tGROWTH_SCORE,\n\tPROFITABILITY_SCORE,\n\tPIPELINE_SCORE,\n\tOVERALL_PERFORMANCE_SCORE,\n\tPERFORMANCE_BAND,\n\tSCORE_EXPLANATION\n) as\nSELECT\n    c.cell_id, c.cell_name, c.cell_type, c.region, c.industry, c.senior_partner_id,\n    f.fiscal_period,\n    f.revenue_usd, f.cost_usd, f.margin_usd, f.margin_pct,\n    f.sales_pipeline_usd, f.bookings_usd, f.forecast_revenue_usd,\n    f.target_revenue_usd, f.target_margin_pct,\n    p.financial_health_score, p.growth_score, p.profitability_score, p.pipeline_score,\n    p.overall_performance_score, p.performance_band, p.score_explanation\nFROM FINANCE_DB.CORE.DIM_CELL c\nJOIN FINANCE_DB.CORE.FACT_CELL_FINANCIALS f\n    ON f.cell_id = c.cell_id\nJOIN FINANCE_DB.CORE.FACT_CELL_PERFORMANCE_SCORE p\n    ON p.cell_id = c.cell_id AND p.fiscal_period = f.fiscal_period;"
+    },
+    {
+        "OBJ": "KG_EDGES",
+        "DDL": "create or replace view KG_EDGES(\n\tSRC_TYPE,\n\tSRC_ID,\n\tRELATIONSHIP,\n\tDST_TYPE,\n\tDST_ID\n) as\nSELECT 'Cell' AS src_type, cell_id AS src_id,\n       'HAS_FINANCIALS' AS relationship,\n       'FinancialMetric' AS dst_type, financial_id AS dst_id\nFROM FINANCE_DB.CORE.FACT_CELL_FINANCIALS\nUNION ALL\nSELECT 'Cell', cell_id, 'HAS_PERFORMANCE_SCORE', 'PerformanceScore', performance_score_id\nFROM FINANCE_DB.CORE.FACT_CELL_PERFORMANCE_SCORE\nUNION ALL\nSELECT 'PerformanceScore', performance_score_id, 'MEASURED_IN', 'FiscalPeriod', fiscal_period\nFROM FINANCE_DB.CORE.FACT_CELL_PERFORMANCE_SCORE\nUNION ALL\nSELECT 'BusinessDefinition', definition_id,\n       'DEFINES', 'BusinessTerm', business_term\nFROM FINANCE_DB.CORE.DIM_PERFORMANCE_DEFINITION\nWHERE business_term IN ('performance', 'cell');"
+    },
+    {
+        "OBJ": "KG_NODE_BUSINESS_DEFINITION",
+        "DDL": "create or replace view KG_NODE_BUSINESS_DEFINITION(\n\tNODE_ID,\n\tNODE_TYPE,\n\tLABEL,\n\tPROPERTIES\n) as\nSELECT definition_id AS node_id, 'BusinessDefinition' AS node_type,\n       business_term AS label,\n       OBJECT_CONSTRUCT('definition_text', definition_text,\n                        'calculation_logic', calculation_logic,\n                        'owner_domain', owner_domain) AS properties\nFROM FINANCE_DB.CORE.DIM_PERFORMANCE_DEFINITION;"
+    },
+    {
+        "OBJ": "KG_NODE_CELL",
+        "DDL": "create or replace view KG_NODE_CELL(\n\tNODE_ID,\n\tNODE_TYPE,\n\tLABEL,\n\tPROPERTIES\n) as\nSELECT cell_id AS node_id, 'Cell' AS node_type, cell_name AS label,\n       OBJECT_CONSTRUCT('region', region, 'industry', industry,\n                        'senior_partner_id', senior_partner_id) AS properties\nFROM FINANCE_DB.CORE.DIM_CELL;"
+    },
+    {
+        "OBJ": "KG_NODE_FINANCIAL_METRIC",
+        "DDL": "create or replace view KG_NODE_FINANCIAL_METRIC(\n\tNODE_ID,\n\tNODE_TYPE,\n\tLABEL,\n\tPROPERTIES\n) as\nSELECT financial_id AS node_id, 'FinancialMetric' AS node_type,\n       cell_id || ' ' || fiscal_period AS label,\n       OBJECT_CONSTRUCT('cell_id', cell_id, 'fiscal_period', fiscal_period,\n                        'revenue_usd', revenue_usd, 'margin_pct', margin_pct) AS properties\nFROM FINANCE_DB.CORE.FACT_CELL_FINANCIALS;"
+    },
+    {
+        "OBJ": "KG_NODE_FISCAL_PERIOD",
+        "DDL": "create or replace view KG_NODE_FISCAL_PERIOD(\n\tNODE_ID,\n\tNODE_TYPE,\n\tLABEL,\n\tPROPERTIES\n) as\nSELECT DISTINCT fiscal_period AS node_id, 'FiscalPeriod' AS node_type,\n       fiscal_period AS label, OBJECT_CONSTRUCT('fiscal_period', fiscal_period) AS properties\nFROM FINANCE_DB.CORE.FACT_CELL_PERFORMANCE_SCORE;"
+    },
+    {
+        "OBJ": "KG_NODE_PERFORMANCE_SCORE",
+        "DDL": "create or replace view KG_NODE_PERFORMANCE_SCORE(\n\tNODE_ID,\n\tNODE_TYPE,\n\tLABEL,\n\tPROPERTIES\n) as\nSELECT performance_score_id AS node_id, 'PerformanceScore' AS node_type,\n       cell_id || ' ' || fiscal_period AS label,\n       OBJECT_CONSTRUCT('cell_id', cell_id, 'fiscal_period', fiscal_period,\n                        'overall_performance_score', overall_performance_score,\n                        'performance_band', performance_band) AS properties\nFROM FINANCE_DB.CORE.FACT_CELL_PERFORMANCE_SCORE;"
+    }
+]

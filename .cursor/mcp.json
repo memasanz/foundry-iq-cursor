@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "foundry-iq-kb-oauth": {
+      "command": "C:\\Users\\memasanz\\repos\\mckinseybrain\\.venv-snow\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\memasanz\\repos\\mckinseybrain\\foundry-iq\\cursor_kb_bridge_mmz.py"
+      ],
+      "env": {
+        "KB_NAME": "people-finance-work-kb-oauth",
+        "UKB_APIM_BASE": "https://mmz-apim-std.azure-api.net",
+        "ENABLE_WORKIQ": "1"
+      }
+    }
+  }
+}
