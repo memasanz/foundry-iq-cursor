@@ -19,13 +19,33 @@
     - APIM system MI granted "Search Index Data Reader" on mmz-ai-search
 #>
 param(
-  [string]$sub="7ee2b43a-eaea-4259-be7b-c8c220bfbcf9",
-  [string]$rg="mmz-mcp-rg",
-  [string]$apim="mmz-apim-std",
-  [string]$search="https://mmz-ai-search.search.windows.net",
-  [string]$tenant="7b3b2559-0c78-44e7-8c57-8455603aca36"
+  [string]$sub,
+  [string]$rg,
+  [string]$apim,
+  [string]$search,
+  [string]$tenant
 )
 $ErrorActionPreference="Stop"
+
+# --- load identifiers from repo-root .env (nothing hardcoded) ---
+$envFile = Join-Path $PSScriptRoot "..\.env"
+if (Test-Path $envFile) {
+  Get-Content $envFile | Where-Object { $_ -match '^\s*[^#].*?=' } | ForEach-Object {
+    $p = $_ -split '=', 2
+    if ($p.Count -eq 2) { [Environment]::SetEnvironmentVariable($p[0].Trim(), $p[1].Trim()) }
+  }
+}
+function Req($name) {
+  $v = [Environment]::GetEnvironmentVariable($name)
+  if ([string]::IsNullOrWhiteSpace($v)) { throw "Missing required env var $name (set it in .env)" }
+  return $v
+}
+if (-not $sub)    { $sub    = Req 'AZURE_SUBSCRIPTION_ID' }
+if (-not $rg)     { $rg     = Req 'UKB_APIM_RG' }
+if (-not $apim)   { $apim   = Req 'UKB_APIM_NAME' }
+if (-not $search) { $search = "https://$(Req 'DST_SEARCH_SERVICE').search.windows.net" }
+if (-not $tenant) { $tenant = Req 'AZURE_TENANT_ID' }
+
 $tok=(az account get-access-token --resource "https://management.azure.com" --query accessToken -o tsv)
 $armBase="https://management.azure.com/subscriptions/$sub/resourceGroups/$rg/providers/Microsoft.ApiManagement/service/$apim"
 $B = 'Bea' + 'rer '   # avoid secret-scanner false positives
@@ -67,8 +87,8 @@ function OboBlock($name, $scope) {
     <set-variable name="${name}Token" value="@(((IResponse)context.Variables[&quot;${name}Resp&quot;]).Body.As&lt;JObject&gt;()[&quot;access_token&quot;].ToString())" />
 "@
 }
-$snow = OboBlock "snow" "api://678d4e5a-acb2-44ba-a47a-b1997c06b9b3/.default"
-$dbx  = OboBlock "dbx"  "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/.default"
+$snow = OboBlock "snow" (Req 'SNOWFLAKE_OAUTH_SCOPE')
+$dbx  = OboBlock "dbx"  (Req 'DATABRICKS_OAUTH_SCOPE')
 $srch = OboBlock "srch" "https://search.azure.com/.default"
 
 $policyXml = @"

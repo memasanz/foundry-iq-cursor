@@ -1,11 +1,27 @@
 param([string]$name="UnifiedKBOAuthMMZ")
 $ErrorActionPreference="Stop"
-# Project001 on mmz-ai-foundry-eastus2, KB served by mmz-apim-std /ukb (observable/logged).
-$sub="7ee2b43a-eaea-4259-be7b-c8c220bfbcf9"; $rg="mmz-ai-foundry-eastus2-rg"; $acct="mmz-ai-foundry-eastus2"; $proj="Project001"
-$tenant="7b3b2559-0c78-44e7-8c57-8455603aca36"
-$clientId="3419b536-35cd-4e1d-801b-07eb9a6fe5e2"  # reuse the Snowflake+Databricks+Search OBO app
-$secret=(Select-String -Path "C:\Users\memasanz\repos\mckinseybrain\.env" -Pattern '^FOUNDRY_OAUTH_CLIENT_SECRET=(.+)$').Matches[0].Groups[1].Value
-$target="https://mmz-apim-std.azure-api.net/ukb/knowledgebases/people-finance-work-kb-oauth/mcp?api-version=2026-05-01-preview"
+
+# --- load identifiers from repo-root .env (nothing hardcoded) ---
+$envFile = Join-Path $PSScriptRoot "..\.env"
+if (Test-Path $envFile) {
+  Get-Content $envFile | Where-Object { $_ -match '^\s*[^#].*?=' } | ForEach-Object {
+    $p = $_ -split '=', 2
+    if ($p.Count -eq 2) { [Environment]::SetEnvironmentVariable($p[0].Trim(), $p[1].Trim()) }
+  }
+}
+function Req($name) {
+  $v = [Environment]::GetEnvironmentVariable($name)
+  if ([string]::IsNullOrWhiteSpace($v)) { throw "Missing required env var $name (set it in .env)" }
+  return $v
+}
+
+# Foundry project that hosts the KB, served by the APIM /ukb OBO broker (observable/logged).
+$sub=Req 'AZURE_SUBSCRIPTION_ID'; $rg=Req 'FOUNDRY_RESOURCE_GROUP'; $acct=Req 'FOUNDRY_ACCOUNT'; $proj=Req 'FOUNDRY_PROJECT'
+$tenant=Req 'AZURE_TENANT_ID'
+$clientId=Req 'FOUNDRY_OAUTH_CLIENT_ID'  # reuse the Snowflake+Databricks+Search OBO app
+$secret=Req 'FOUNDRY_OAUTH_CLIENT_SECRET'
+$apimBase=Req 'UKB_APIM_BASE'; $kb=(Req 'KB_NAME'); $apiVer=$(if ([Environment]::GetEnvironmentVariable('KB_API_VERSION')) { [Environment]::GetEnvironmentVariable('KB_API_VERSION') } else { '2026-05-01-preview' })
+$target="$apimBase/ukb/knowledgebases/$kb/mcp?api-version=$apiVer"
 $tok=(az account get-access-token --resource "https://management.azure.com" --query accessToken -o tsv)
 $B='Bea'+'rer '
 

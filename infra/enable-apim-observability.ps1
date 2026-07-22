@@ -24,12 +24,26 @@
 
 $ErrorActionPreference = "Stop"
 
-$Sub   = "7ee2b43a-eaea-4259-be7b-c8c220bfbcf9"
-$RG    = "mck-foundryiq-rg"
+# --- load identifiers from repo-root .env (nothing hardcoded) ---
+$envFile = Join-Path $PSScriptRoot "..\.env"
+if (Test-Path $envFile) {
+  Get-Content $envFile | Where-Object { $_ -match '^\s*[^#].*?=' } | ForEach-Object {
+    $p = $_ -split '=', 2
+    if ($p.Count -eq 2) { [Environment]::SetEnvironmentVariable($p[0].Trim(), $p[1].Trim()) }
+  }
+}
+function Req($name) {
+  $v = [Environment]::GetEnvironmentVariable($name)
+  if ([string]::IsNullOrWhiteSpace($v)) { throw "Missing required env var $name (set it in .env)" }
+  return $v
+}
+
+$Sub   = Req 'AZURE_SUBSCRIPTION_ID'
+$RG    = Req 'MCK_RESOURCE_GROUP'
 $Loc   = "eastus"
-$APIM  = "mckfoundryiq-apim-p5pv4"
-$LAW   = "mck-foundryiq-law"
-$APPI  = "mck-foundryiq-appi"
+$APIM  = Req 'MCK_APIM_NAME'
+$LAW   = Req 'MCK_LAW'
+$APPI  = Req 'MCK_APPI'
 $Api   = "2024-05-01"
 
 az account set --subscription $Sub | Out-Null

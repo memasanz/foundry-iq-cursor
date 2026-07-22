@@ -34,12 +34,12 @@ from dotenv import load_dotenv
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 load_dotenv(dotenv_path=os.path.join(REPO_ROOT, ".env"), override=True)
 
-APIM_BASE = os.getenv("UKB_APIM_BASE", "https://mmz-apim-std.azure-api.net")
+APIM_BASE = os.environ["UKB_APIM_BASE"]
 KB_NAME = os.getenv("KB_NAME", "people-finance-work-kb-oauth")
 API_VERSION = os.getenv("KB_API_VERSION", "2026-05-01-preview")
 MCP_URL = f"{APIM_BASE}/ukb/knowledgebases/{KB_NAME}/mcp?api-version={API_VERSION}"
 # Middle-tier OBO app (reused: already consented for Snowflake+Databricks+Search).
-OBO_CLIENT_ID = os.getenv("UKB_OBO_CLIENT_ID", "3419b536-35cd-4e1d-801b-07eb9a6fe5e2")
+OBO_CLIENT_ID = os.getenv("UKB_OBO_CLIENT_ID") or os.environ["FOUNDRY_OAUTH_CLIENT_ID"]
 OBO_RESOURCE = f"api://{OBO_CLIENT_ID}"
 MAX_RUNTIME = int(os.getenv("KB_MAX_RUNTIME_SECONDS", "180"))
 

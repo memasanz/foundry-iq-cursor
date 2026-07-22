@@ -21,6 +21,10 @@ import json
 import subprocess
 
 import requests
+from dotenv import load_dotenv
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+load_dotenv(dotenv_path=os.path.join(REPO_ROOT, ".env"), override=True)
 
 SEARCH_SERVICE = os.getenv("SEARCH_SERVICE", "mckfoundryiq-search-p5pv4")
 SEARCH_ENDPOINT = f"https://{SEARCH_SERVICE}.search.windows.net"

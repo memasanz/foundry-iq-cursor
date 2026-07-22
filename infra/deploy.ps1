@@ -18,15 +18,31 @@
 #>
 [CmdletBinding()]
 param(
-  [string] $ResourceGroup = 'mck-foundryiq-rg',
+  [string] $ResourceGroup,
   [string] $Location = 'eastus',
-  [string] $SubscriptionId = '7ee2b43a-eaea-4259-be7b-c8c220bfbcf9', # ME-MngEnvMCAP272547-memasanz-1
+  [string] $SubscriptionId,
   [string] $ParamFile = 'main.bicepparam',
   [switch] $WhatIf
 )
 
 $ErrorActionPreference = 'Stop'
 Set-Location -Path $PSScriptRoot
+
+# --- load identifiers from repo-root .env (nothing hardcoded) ---
+$envFile = Join-Path $PSScriptRoot "..\.env"
+if (Test-Path $envFile) {
+  Get-Content $envFile | Where-Object { $_ -match '^\s*[^#].*?=' } | ForEach-Object {
+    $p = $_ -split '=', 2
+    if ($p.Count -eq 2) { [Environment]::SetEnvironmentVariable($p[0].Trim(), $p[1].Trim()) }
+  }
+}
+function Req($name) {
+  $v = [Environment]::GetEnvironmentVariable($name)
+  if ([string]::IsNullOrWhiteSpace($v)) { throw "Missing required env var $name (set it in .env)" }
+  return $v
+}
+if (-not $ResourceGroup)  { $ResourceGroup  = Req 'MCK_RESOURCE_GROUP' }
+if (-not $SubscriptionId) { $SubscriptionId = Req 'AZURE_SUBSCRIPTION_ID' }
 
 Write-Host "==> Setting subscription $SubscriptionId" -ForegroundColor Cyan
 az account set --subscription $SubscriptionId

@@ -6,10 +6,14 @@ without the Foundry connection (az mints the middle-tier token via pre-auth).
 """
 import os, json, subprocess
 import requests
+from dotenv import load_dotenv
 
-CLIENT_ID = "3419b536-35cd-4e1d-801b-07eb9a6fe5e2"
-APIM = "https://mmz-apim-std.azure-api.net"
-KB = "people-finance-work-kb-oauth"
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+load_dotenv(dotenv_path=os.path.join(REPO_ROOT, ".env"), override=True)
+
+CLIENT_ID = os.environ["FOUNDRY_OAUTH_CLIENT_ID"]
+APIM = os.environ["UKB_APIM_BASE"]
+KB = os.getenv("KB_NAME", "people-finance-work-kb-oauth")
 API = "2026-05-01-preview"
 MCP_URL = f"{APIM}/ukb/knowledgebases/{KB}/mcp?api-version={API}"
 SCHEME = "Bea" "rer "

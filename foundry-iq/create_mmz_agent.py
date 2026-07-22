@@ -9,13 +9,22 @@ Per-user-on-all-3 path (fully logged in mmz-apim-std):
 
 One interactive consent to 'UnifiedKBOAuthMMZ' is required per user before first use.
 """
+import os
 from azure.identity import AzureCliCredential
 from azure.ai.projects import AIProjectClient
+from dotenv import load_dotenv
 
-EP = "https://mmz-ai-foundry-eastus2.services.ai.azure.com/api/projects/Project001"
-AGENT_NAME = "Contoso-agent-kb3-mmz"
-KB_MCP_URL = ("https://mmz-apim-std.azure-api.net/ukb/knowledgebases/"
-              "people-finance-work-kb-oauth/mcp?api-version=2026-05-01-preview")
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+load_dotenv(dotenv_path=os.path.join(REPO_ROOT, ".env"), override=True)
+
+EP = os.environ["FOUNDRY_PROJECT_ENDPOINT"]
+AGENT_NAME = os.getenv("AGENT_NAME", "Contoso-agent-kb3-mmz")
+APIM_BASE = os.environ["UKB_APIM_BASE"]
+KB_NAME = os.getenv("KB_NAME", "people-finance-work-kb-oauth")
+KB_API_VERSION = os.getenv("KB_API_VERSION", "2026-05-01-preview")
+KB_MCP_URL = (f"{APIM_BASE}/ukb/knowledgebases/{KB_NAME}/mcp"
+              f"?api-version={KB_API_VERSION}")
+CONNECTION_ID = os.getenv("UKB_CONNECTION_ID", "UnifiedKBOAuthMMZ")
 
 proj = AIProjectClient(endpoint=EP, credential=AzureCliCredential(process_timeout=60))
 
@@ -40,7 +49,7 @@ definition = {
         "server_label": "unified_kb",
         "server_url": KB_MCP_URL,
         "require_approval": "never",
-        "project_connection_id": "UnifiedKBOAuthMMZ",
+        "project_connection_id": CONNECTION_ID,
     }],
 }
 

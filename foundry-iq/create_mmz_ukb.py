@@ -15,14 +15,18 @@ Usage (from foundry-iq/):  ..\.venv-snow\Scripts\python.exe create_mmz_ukb.py
 import os
 import subprocess
 import requests
+from dotenv import load_dotenv
 
-SRC_SEARCH = "mckfoundryiq-search-p5pv4"          # copy KS tool lists from here
-DST_SEARCH = "mmz-ai-search"                        # build here
-API = "2026-05-01-preview"
-KB_NAME = "people-finance-work-kb-oauth"
-KB_MODEL_SRC = "knowledgebase349"                   # existing mmz KB to copy model config from
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+load_dotenv(dotenv_path=os.path.join(REPO_ROOT, ".env"), override=True)
 
-APIM = "https://mmz-apim-std.azure-api.net"
+SRC_SEARCH = os.getenv("SEARCH_SERVICE", "mckfoundryiq-search-p5pv4")  # copy KS tool lists from here
+DST_SEARCH = os.environ["DST_SEARCH_SERVICE"]                          # build here
+API = os.getenv("KB_API_VERSION", "2026-05-01-preview")
+KB_NAME = os.getenv("KB_NAME", "people-finance-work-kb-oauth")
+KB_MODEL_SRC = os.getenv("KB_MODEL_SRC", "knowledgebase349")          # existing mmz KB to copy model config from
+
+APIM = os.environ["UKB_APIM_BASE"]
 SNOW_URL = f"{APIM}/snowflake/api/v2/databases/finance_db/schemas/core/mcp-servers/finance_mcp_server"
 DBX_URL = f"{APIM}/databricks/api/2.0/mcp/functions/people_catalog/core"
 
@@ -99,7 +103,7 @@ step(f"4. Create unified KB '{KB_NAME}'")
 models = {
     "kind": "azureOpenAI",
     "azureOpenAIParameters": {
-        "resourceUri": "https://mmz-ai-foundry-eastus2.openai.azure.com",
+        "resourceUri": os.environ["FOUNDRY_OPENAI_ENDPOINT"],
         "deploymentId": "gpt-4.1",
         "apiKey": None,
         "modelName": "gpt-4.1",

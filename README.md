@@ -4,6 +4,8 @@ A single **Azure AI Search knowledge base** (`people-finance-work-kb-oauth`) tha
 Foundry agent (and Cursor) on **three sources, each scoped to the signed-in user (per-user
 OAuth)** — and where **every hop is logged** in Application Insights.
 
+![Team performance dashboard — cross-source finance + people answer rendered in a canvas](docs/images/team-performance-dashboard.png)
+
 | Source | Data | Per-user enforcement |
 |---|---|---|
 | ❄️ **Snowflake** | finance — revenue, pipeline, bookings, margin | External OAuth → role-based **RLS** |
